@@ -1,0 +1,983 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>PV_Bus</title>
+
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f5fa;
+  --card: #fff;
+  --ink: #142339;
+  --muted: #5e7087;
+  --blue: #075bc5;
+  --line: #dce4ef;
+  --green: #08743e;
+  --orange: #a65300;
+  --red: #bd2435;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0b1422;
+    --card: #172438;
+    --ink: #edf4ff;
+    --muted: #aabbd1;
+    --blue: #8bbaff;
+    --line: #30415a;
+    --green: #67e3a0;
+    --orange: #ffbf70;
+    --red: #ff8793;
+  }
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #0b1422;
+  --card: #172438;
+  --ink: #edf4ff;
+  --muted: #aabbd1;
+  --blue: #8bbaff;
+  --line: #30415a;
+  --green: #67e3a0;
+  --orange: #ffbf70;
+  --red: #ff8793;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+main {
+  max-width: 650px;
+  margin: auto;
+  padding: max(16px, env(safe-area-inset-top))
+           12px
+           max(24px, env(safe-area-inset-bottom));
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+h1 {
+  font-size: 29px;
+  margin: 0;
+  letter-spacing: -1px;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 18px 0 10px;
+}
+
+small, .muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+button, select, input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px;
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+button.active {
+  background: var(--blue);
+  color: var(--bg);
+  border-color: var(--blue);
+}
+
+.controls {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.controls > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.clock {
+  text-align: center;
+  padding: 16px 0 8px;
+}
+
+.clock strong {
+  font-size: 36px;
+  letter-spacing: -1px;
+  display: block;
+}
+
+.status {
+  color: var(--blue);
+  font-weight: 700;
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.station {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.station h3 {
+  font-size: 13px;
+  margin: 0;
+  background: #075bc5;
+  color: white;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+}
+
+.next {
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.time {
+  font-size: clamp(22px, 6.7vw, 34px);
+  font-weight: 750;
+  letter-spacing: -.7px;
+}
+
+.count {
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 5px;
+}
+
+.green { color: var(--green); }
+.orange { color: var(--orange); }
+.red { color: var(--red); }
+
+.bus {
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.bus:last-child {
+  border: 0;
+}
+
+.note {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.note strong {
+  color: var(--blue);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: center;
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 9px 3px;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  background: #075bc5;
+  color: white;
+  font-size: 13px;
+}
+
+tr.past {
+  color: var(--muted);
+  opacity: .65;
+}
+
+details {
+  margin-top: 12px;
+}
+
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--blue);
+  font-weight: 600;
+}
+
+footer {
+  text-align: center;
+  margin: 18px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#warning {
+  color: var(--orange);
+}
+
+.tag {
+  display: block;
+  font-size: 10px;
+  color: var(--orange);
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--blue);
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <div>
+    <h1>PV_Bus</h1>
+    <small>Pristine Villa shuttle · Offline</small>
+  </div>
+
+  <select id="theme" aria-label="Appearance">
+    <option value="auto">System</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+</header>
+
+<noscript>
+  <p>This app needs JavaScript. Open the file in a local HTML viewer that supports scripts.</p>
+</noscript>
+
+<div class="clock">
+  <small>HONG KONG TIME · UTC+8</small>
+  <strong id="clock">--:--:--</strong>
+  <div id="todayLabel" class="muted"></div>
+</div>
+
+<div class="controls">
+  <button id="today">Today</button>
+  <button id="tomorrow">Tomorrow</button>
+  <input id="date" type="date" aria-label="Select date">
+</div>
+
+<div class="controls">
+  <button data-mode="auto">Auto</button>
+  <button data-mode="weekday">Weekday</button>
+  <button data-mode="holiday">Weekend/PH</button>
+</div>
+
+<div id="status" class="status" aria-live="polite"></div>
+<div id="warning" class="muted"></div>
+
+<h2 id="heading">Next 5 buses</h2>
+
+<div id="stations" class="grid"></div>
+
+<div id="location" class="note" hidden>
+  <strong>Shatin evening stop</strong><br>
+  On weekends and public holidays, services from
+  20:07 at Shatin use the stop outside Hilton Plaza's
+  Pricerite. Earlier services use Yi Ching Lane.
+</div>
+
+<details id="full">
+  <summary>Full timetable</summary>
+  <div id="table"></div>
+</details>
+
+<details>
+  <summary>Service information & holiday calendar</summary>
+
+  <div class="note">
+    Shatin normally means Yi Ching Lane.
+    The bus does not wait there after dropping off passengers.
+    Times are scheduled, not live, and depend on road conditions.
+
+    <p>
+      Typhoon Signal No. 8 or Black Rainstorm:
+      if issued at or before 06:00, service is suspended.
+      If issued during service, normal operation continues
+      for two hours and then stops.
+      Service resumes within one hour after the signal
+      is lowered, according to the supplied notices.
+      This offline app cannot detect warnings.
+    </p>
+
+    <p>
+      Holiday calendar: 2026–2027 official Hong Kong
+      general holidays; 2028–2029 provisional.
+      Outside these years, Auto uses weekends only.
+      Use manual override to correct any date.
+      No automatic online updates.
+    </p>
+
+    <details>
+      <summary>Embedded holiday dates</summary>
+      <div id="holidays"></div>
+    </details>
+  </div>
+</details>
+
+<footer>
+  PV_Bus · v1.3 · Scheduled departures only
+</footer>
+
+</main>
+
+<script>
+'use strict';
+
+// ==========================================
+// PV_BUS V1.3
+// Timetable columns:
+// Pristine Villa, Shatin, Tai Wai
+// A dash means the bus does not stop there.
+// ==========================================
+
+// WEEKDAY TIMETABLE
+
+const rawWeek = `0640 - 0645
+0653 - 0658
+0700 - 0705
+0707 - 0712
+0713 - 0718
+0720 0726 -
+0727 - 0732
+0733 - 0738
+0740 - 0745
+0747 - 0752
+0753 - 0758
+0800 - 0805
+0807 - 0812
+0813 0819 -
+0820 - 0825
+0827 - 0832
+0833 - 0838
+0840 - 0845
+0847 0853 -
+0853 - 0858
+0900 - 0905
+0907 - 0912
+0913 0919 -
+0920 - 0925
+0940 - 0945
+0947 0953 -
+1000 - 1005
+1013 1019 -
+1020 - 1025
+1040 - 1045
+1047 1053 -
+1100 - 1105
+1113 1119 -
+1120 - 1125
+1140 1146 1152
+1200 1206 1212
+1220 1226 1232
+1240 1246 1252
+1300 1306 1312
+1320 1326 1332
+1340 1346 1352
+1400 1406 1412
+1420 1426 1432
+1440 1446 1452
+1500 1506 1512
+1520 1526 1532
+1540 1546 1552
+1557 - 1602
+1600 1606 1612
+1617 - 1622
+1620 1626 1632
+1637 - 1642
+1640 1646 1652
+1657 - 1702
+1700 1706 1712
+1717 - 1722
+1720 1726 1732
+1737 - 1742
+1740 1746 1752
+1757 - 1802
+1800 1806 1812
+1817 - 1822
+1820 1826 1832
+1837 - 1842
+1840 1846 1852
+1857 - 1902
+1900 1906 1912
+1917 - 1922
+1920 1926 1932
+1937 - 1942
+1940 1946 1952
+1957 - 2002
+2007 - 2012
+2027 - 2032
+2047 - 2052
+2107 - 2112
+2127 - 2132
+2147 - 2152
+2207 - 2212
+2227 - 2232
+2247 - 2252`;
+
+// WEEKEND AND PUBLIC HOLIDAY TIMETABLE
+
+const rawHoliday = `0640 - 0645
+0700 - 0705
+0720 0726 0732
+0740 - 0745
+0800 0806 0812
+0820 - 0825
+0840 0846 0852
+0900 0906 0912
+0910 - 0915
+0920 0926 0932
+0940 0946 0952
+1000 1006 1012
+1010 - 1015
+1020 1026 1032
+1040 1046 1052
+1100 1106 1112
+1110 - 1115
+1120 1126 1132
+1140 1146 1152
+1200 1206 1212
+1220 1226 1232
+1240 1246 1252
+1300 1306 1312
+1320 1326 1332
+1340 1346 1352
+1400 1406 1412
+1420 1426 1432
+1440 1446 1452
+1500 1506 1512
+1520 1526 1532
+1540 1546 1552
+1600 1606 1612
+1617 - 1622
+1620 1626 1632
+1637 - 1642
+1640 1646 1652
+1657 - 1702
+1700 1706 1712
+1720 1726 1732
+1740 1746 1752
+1800 1806 1812
+1810 1816 1822
+1820 1826 1832
+1830 1836 1842
+1840 1846 1852
+1850 1856 1902
+1900 1906 1912
+1910 1916 1922
+1920 1926 1932
+1930 1936 1942
+1940 1946 1952
+1950 1956 2002
+2002 2007 2012
+2022 2027 2032
+2042 2047 2052
+2102 2107 2112
+2122 2127 2132
+2142 2147 2152
+2202 2207 2212
+2222 2227 2232
+2242 2247 2252`;
+
+// HONG KONG PUBLIC HOLIDAYS
+// 2026 and 2027: Official
+// 2028 and 2029: Provisional
+
+const holidayDates = {
+  2026: '01-01 02-17 02-18 02-19 04-03 04-04 04-06 04-07 05-01 05-25 06-19 07-01 09-26 10-01 10-19 12-25 12-26',
+  2027: '01-01 02-06 02-08 02-09 03-26 03-27 03-29 04-05 05-01 05-13 06-09 07-01 09-16 10-01 10-08 12-25 12-27',
+  2028: '01-01 01-26 01-27 01-28 04-04 04-14 04-15 04-17 05-01 05-02 05-29 07-01 10-02 10-04 10-26 12-25 12-26',
+  2029: '01-01 02-13 02-14 02-15 03-30 03-31 04-02 04-05 05-01 05-21 06-16 07-02 09-22 10-01 10-16 12-25 12-26'
+};
+
+// HELPER FUNCTIONS
+
+const parse = s =>
+  s.split('\n').map(r =>
+    r.split(' ').map(t =>
+      t === '-' ? null : t.slice(0, 2) + ':' + t.slice(2)
+    )
+  );
+
+const data = {
+  weekday: parse(rawWeek),
+  holiday: parse(rawHoliday)
+};
+
+const names = [
+  'Pristine Villa',
+  'Shatin',
+  'Tai Wai'
+];
+
+const $ = id => document.getElementById(id);
+
+const pad = n => String(n).padStart(2, '0');
+
+// Always use Hong Kong time.
+
+const hk = () => new Date(Date.now() + 8 * 3600000);
+
+const dateKey = d => d.toISOString().slice(0, 10);
+
+const addDay = (d, n) =>
+  dateKey(
+    new Date(
+      Date.parse(d + 'T00:00:00Z') + n * 86400000
+    )
+  );
+
+const pretty = d =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString(
+    'en-GB',
+    {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }
+  );
+
+const secs = t =>
+  Number(t.slice(0, 2)) * 3600 +
+  Number(t.slice(3)) * 60;
+
+// USER SETTINGS
+
+let mode = 'auto';
+let choice = 'today';
+let picked = dateKey(hk());
+let lastTable = '';
+
+// AUTOMATIC TIMETABLE SELECTION
+
+function classify(d) {
+  let day = new Date(d + 'T00:00:00Z').getUTCDay();
+  let year = d.slice(0, 4);
+
+  let listed = (holidayDates[year] || '')
+    .split(' ')
+    .includes(d.slice(5));
+
+  return {
+    type: listed || day === 0 || day === 6
+      ? 'holiday'
+      : 'weekday',
+    listed,
+    year,
+    day
+  };
+}
+
+function actual(d) {
+  return mode === 'auto'
+    ? classify(d).type
+    : mode;
+}
+
+// GET DEPARTURES FOR EACH STATION
+
+function departures(d, i) {
+  let type = actual(d);
+
+  return data[type]
+    .map(r => r[i])
+    .filter(Boolean)
+    .sort()
+    .map(t => ({
+      t,
+      d,
+      late:
+        type === 'holiday' &&
+        i === 1 &&
+        t >= '20:07'
+    }));
+}
+
+function countdown(n) {
+  return pad(Math.floor(n / 60)) +
+    ':' + pad(n % 60);
+}
+
+// PRICERITE LABEL
+
+function busTag(b) {
+  return b.late
+    ? '<span class="tag">Pricerite</span>'
+    : '';
+}
+
+// MAIN DISPLAY
+
+function render() {
+
+  const now = hk();
+  const today = dateKey(now);
+
+  const s =
+    now.getUTCHours() * 3600 +
+    now.getUTCMinutes() * 60 +
+    now.getUTCSeconds();
+
+  $('clock').textContent =
+    now.toISOString().slice(11, 19);
+
+  $('todayLabel').textContent = pretty(today);
+
+  let d =
+    choice === 'today'
+      ? today
+      : choice === 'tomorrow'
+        ? addDay(today, 1)
+        : picked;
+
+  $('date').value = d;
+
+  $('today').classList.toggle(
+    'active', d === today
+  );
+
+  $('tomorrow').classList.toggle(
+    'active', d === addDay(today, 1)
+  );
+
+  document.querySelectorAll('[data-mode]')
+    .forEach(b => {
+      b.classList.toggle(
+        'active',
+        b.dataset.mode === mode
+      );
+
+      b.setAttribute(
+        'aria-pressed',
+        b.dataset.mode === mode
+      );
+    });
+
+  let c = classify(d);
+  let type = actual(d);
+
+  $('status').textContent =
+    pretty(d) + ' · ' +
+    (
+      type === 'weekday'
+        ? 'Weekday'
+        : 'Weekend / Public Holiday'
+    ) +
+    (
+      mode !== 'auto'
+        ? ' · Manual'
+        : c.listed
+          ? ' · Public holiday'
+          : ''
+    );
+
+  $('warning').textContent =
+    !holidayDates[c.year]
+      ? 'Holiday calendar unavailable for this year; check manually.'
+      : Number(c.year) >= 2028
+        ? 'Provisional holiday calendar — verify official dates.'
+        : '';
+
+  $('heading').textContent =
+    d === today
+      ? 'Next 5 buses (including next bus)'
+      : 'First 5 scheduled buses';
+
+  $('location').hidden = type !== 'holiday';
+
+  let html = '';
+
+  for (let i = 0; i < 3; i++) {
+
+    // DUE GRACE PERIOD:
+    // A 12:06 bus remains visible until 12:08:59.
+    // At 12:09:00, show the next scheduled bus.
+
+    let list = departures(d, i).filter(
+      b => d !== today || secs(b.t) + 180 > s
+    );
+
+    // Include tomorrow's buses when necessary.
+
+    if (d === today && list.length < 5) {
+      let nd = addDay(d, 1);
+      list = list.concat(departures(nd, i));
+    }
+
+    list = list.slice(0, 5);
+
+    let b = list[0];
+
+    let diff =
+      d === today && b
+        ? (b.d === today ? 0 : 86400) +
+          secs(b.t) - s
+        : null;
+
+    // Countdown colours:
+    // Green: over 5 minutes
+    // Orange: 2 to 5 minutes
+    // Red: under 2 minutes or Due
+
+    let color =
+      diff === null
+        ? ''
+        : diff < 120
+          ? 'red'
+          : diff <= 300
+            ? 'orange'
+            : 'green';
+
+    html +=
+      '<section class="station">' +
+      '<h3>' + names[i] + '</h3>' +
+
+      '<div class="next">' +
+
+      '<small>' +
+      (d === today ? 'NEXT BUS' : 'FIRST BUS') +
+      '</small>' +
+
+      '<div class="time">' +
+      (b ? b.t : '—') +
+      '</div>' +
+
+      '<div class="count ' + color + '">' +
+      (
+        diff === null
+          ? 'Scheduled'
+          : diff <= 0
+            ? 'Due'
+            : countdown(diff)
+      ) +
+      '</div>' +
+
+      (
+        b && b.d !== d
+          ? '<span class="tag">Tomorrow</span>'
+          : ''
+      ) +
+
+      (b ? busTag(b) : '') +
+
+      '</div>' +
+
+      list.slice(1).map(x =>
+        '<div class="bus">' +
+        x.t +
+
+        (
+          x.d !== d
+            ? '<span class="tag">Tomorrow</span>'
+            : ''
+        ) +
+
+        busTag(x) +
+        '</div>'
+      ).join('') +
+
+      '</section>';
+  }
+
+  $('stations').innerHTML = html;
+
+  // FULL TIMETABLE
+
+  let key =
+    d + type +
+    (d === today ? Math.floor(s / 60) : '');
+
+  if (key !== lastTable) {
+
+    lastTable = key;
+
+    $('table').innerHTML =
+
+      '<table><thead><tr>' +
+
+      names.map(n =>
+        '<th>' + n + '</th>'
+      ).join('') +
+
+      '</tr></thead><tbody>' +
+
+      data[type].map(r =>
+
+        '<tr>' +
+
+        r.map((t, i) =>
+
+          '<td' +
+
+          (
+            t &&
+            d === today &&
+            secs(t) + 180 <= s
+              ? ' style="color:var(--muted)"'
+              : ''
+          ) +
+
+          '>' +
+
+          (t || '—') +
+
+          (
+            t &&
+            i === 1 &&
+            type === 'holiday' &&
+            t >= '20:07'
+              ? '<span class="tag">Pricerite</span>'
+              : ''
+          ) +
+
+          '</td>'
+
+        ).join('') +
+
+        '</tr>'
+
+      ).join('') +
+
+      '</tbody></table>';
+  }
+}
+
+// DATE SELECTION BUTTONS
+
+$('today').onclick = () => {
+  choice = 'today';
+  render();
+};
+
+$('tomorrow').onclick = () => {
+  choice = 'tomorrow';
+  render();
+};
+
+$('date').onchange = e => {
+  if (e.target.value) {
+    picked = e.target.value;
+    choice = 'custom';
+    render();
+  }
+};
+
+// MANUAL TIMETABLE OVERRIDE
+
+document.querySelectorAll('[data-mode]')
+  .forEach(b => {
+    b.onclick = () => {
+      mode = b.dataset.mode;
+      render();
+    };
+  });
+
+// LIGHT / DARK MODE
+
+function theme(v) {
+
+  if (v === 'auto') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = v;
+  }
+
+  try {
+    localStorage.setItem('pvTheme', v);
+  } catch (e) {}
+}
+
+try {
+  $('theme').value =
+    localStorage.getItem('pvTheme') || 'auto';
+} catch (e) {}
+
+theme($('theme').value);
+
+$('theme').onchange = e => theme(e.target.value);
+
+// DISPLAY EMBEDDED PUBLIC HOLIDAYS
+
+$('holidays').innerHTML =
+  Object.entries(holidayDates).map(([y, ds]) =>
+    '<p><strong>' +
+    y +
+    (
+      Number(y) >= 2028
+        ? ' (provisional)'
+        : ' (official)'
+    ) +
+    '</strong><br>' +
+    ds.split(' ').join(' · ') +
+    '</p>'
+  ).join('');
+
+// INITIALISE AND REFRESH EVERY SECOND
+
+render();
+
+setInterval(render, 1000);
+
+document.addEventListener(
+  'visibilitychange',
+  () => {
+    if (!document.hidden) render();
+  }
+);
+
+</script>
+</body>
+</html>
