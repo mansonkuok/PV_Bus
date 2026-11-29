@@ -1,5 +1,5 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -19,6 +19,8 @@
   --green: #08743e;
   --orange: #a65300;
   --red: #bd2435;
+  --clock-height: 88px;
+  --sticky-top: env(safe-area-inset-top, 0px);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -124,15 +126,44 @@ button.active {
   min-width: 0;
 }
 
+/* Sticky Hong Kong clock and date */
+
 .clock {
+  position: sticky;
+  top: var(--sticky-top);
+  z-index: 30;
+  height: var(--clock-height);
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
   text-align: center;
-  padding: 16px 0 8px;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.clock::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: var(--sticky-top);
+  background: var(--bg);
 }
 
 .clock strong {
   font-size: 36px;
   letter-spacing: -1px;
   display: block;
+  line-height: 40px;
+}
+
+.clock small,
+.clock .muted {
+  line-height: 16px;
 }
 
 .status {
@@ -142,10 +173,39 @@ button.active {
   font-size: 14px;
 }
 
+/* Station filters */
+
+.station-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+.station-filters button {
+  font-size: 15px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
+}
+
+.grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grid.single .time {
+  font-size: 42px;
+}
+
+.grid.single .count {
+  font-size: 20px;
+}
+
+.grid.single .bus {
+  font-size: 21px;
 }
 
 .station {
@@ -213,6 +273,8 @@ button.active {
   color: var(--blue);
 }
 
+/* Full timetable */
+
 table {
   border-collapse: collapse;
   width: 100%;
@@ -231,6 +293,29 @@ th {
   background: #075bc5;
   color: white;
   font-size: 13px;
+}
+
+/* Sticky timetable column headings */
+
+#full, #table {
+  overflow: visible;
+}
+
+#table table {
+  overflow: visible;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0;
+  table-layout: fixed;
+}
+
+#table thead th {
+  position: sticky;
+  top: calc(var(--sticky-top) + var(--clock-height));
+  z-index: 20;
+  background: #075bc5;
+  box-shadow: 0 1px 0 var(--line);
+  padding: 12px 3px;
 }
 
 tr.past {
@@ -296,17 +381,23 @@ select:focus-visible {
   <p>This app needs JavaScript. Open the file in a local HTML viewer that supports scripts.</p>
 </noscript>
 
+<!-- Sticky clock and date -->
+
 <div class="clock">
   <small>HONG KONG TIME · UTC+8</small>
   <strong id="clock">--:--:--</strong>
   <div id="todayLabel" class="muted"></div>
 </div>
 
+<!-- Date selection -->
+
 <div class="controls">
   <button id="today">Today</button>
   <button id="tomorrow">Tomorrow</button>
   <input id="date" type="date" aria-label="Select date">
 </div>
+
+<!-- Timetable selection -->
 
 <div class="controls">
   <button data-mode="auto">Auto</button>
@@ -316,6 +407,32 @@ select:focus-visible {
 
 <div id="status" class="status" aria-live="polite"></div>
 <div id="warning" class="muted"></div>
+
+<!-- Station filters -->
+
+<div class="station-filters"
+     role="group"
+     aria-label="Filter upcoming buses">
+
+  <button data-station="all"
+          class="active"
+          aria-pressed="true">
+    All schedule
+  </button>
+
+  <button data-station="0" aria-pressed="false">
+    Pristine Villa
+  </button>
+
+  <button data-station="1" aria-pressed="false">
+    Shatin
+  </button>
+
+  <button data-station="2" aria-pressed="false">
+    Tai Wai
+  </button>
+
+</div>
 
 <h2 id="heading">Next 5 buses</h2>
 
@@ -327,6 +444,8 @@ select:focus-visible {
   20:07 at Shatin use the stop outside Hilton Plaza's
   Pricerite. Earlier services use Yi Ching Lane.
 </div>
+
+<!-- Full timetable always shows all stations -->
 
 <details id="full">
   <summary>Full timetable</summary>
@@ -367,7 +486,7 @@ select:focus-visible {
 </details>
 
 <footer>
-  PV_Bus · v1.3 · Scheduled departures only
+  PV_Bus · v1.5 · Scheduled departures only
 </footer>
 
 </main>
@@ -376,7 +495,7 @@ select:focus-visible {
 'use strict';
 
 // ==========================================
-// PV_BUS V1.3
+// PV_BUS V1.5
 // Timetable columns:
 // Pristine Villa, Shatin, Tai Wai
 // A dash means the bus does not stop there.
@@ -600,11 +719,16 @@ let mode = 'auto';
 let choice = 'today';
 let picked = dateKey(hk());
 let lastTable = '';
+let stationFilter = 'all';
 
 // AUTOMATIC TIMETABLE SELECTION
 
 function classify(d) {
-  let day = new Date(d + 'T00:00:00Z').getUTCDay();
+
+  let day = new Date(
+    d + 'T00:00:00Z'
+  ).getUTCDay();
+
   let year = d.slice(0, 4);
 
   let listed = (holidayDates[year] || '')
@@ -630,6 +754,7 @@ function actual(d) {
 // GET DEPARTURES FOR EACH STATION
 
 function departures(d, i) {
+
   let type = actual(d);
 
   return data[type]
@@ -671,10 +796,14 @@ function render() {
     now.getUTCMinutes() * 60 +
     now.getUTCSeconds();
 
+  // Update the sticky clock and date.
+
   $('clock').textContent =
     now.toISOString().slice(11, 19);
 
   $('todayLabel').textContent = pretty(today);
+
+  // Determine selected date.
 
   let d =
     choice === 'today'
@@ -693,8 +822,11 @@ function render() {
     'active', d === addDay(today, 1)
   );
 
+  // Highlight selected timetable mode.
+
   document.querySelectorAll('[data-mode]')
     .forEach(b => {
+
       b.classList.toggle(
         'active',
         b.dataset.mode === mode
@@ -704,6 +836,7 @@ function render() {
         'aria-pressed',
         b.dataset.mode === mode
       );
+
     });
 
   let c = classify(d);
@@ -738,9 +871,42 @@ function render() {
 
   $('location').hidden = type !== 'holiday';
 
+  // Highlight selected station filter.
+
+  document.querySelectorAll('[data-station]')
+    .forEach(b => {
+
+      const active =
+        b.dataset.station === stationFilter;
+
+      b.classList.toggle('active', active);
+
+      b.setAttribute(
+        'aria-pressed',
+        String(active)
+      );
+
+    });
+
+  // Expand an individual station to full width.
+
+  $('stations').classList.toggle(
+    'single',
+    stationFilter !== 'all'
+  );
+
   let html = '';
 
   for (let i = 0; i < 3; i++) {
+
+    // Apply station filter to upcoming buses only.
+
+    if (
+      stationFilter !== 'all' &&
+      String(i) !== stationFilter
+    ) {
+      continue;
+    }
 
     // DUE GRACE PERIOD:
     // A 12:06 bus remains visible until 12:08:59.
@@ -753,8 +919,11 @@ function render() {
     // Include tomorrow's buses when necessary.
 
     if (d === today && list.length < 5) {
+
       let nd = addDay(d, 1);
+
       list = list.concat(departures(nd, i));
+
     }
 
     list = list.slice(0, 5);
@@ -782,7 +951,9 @@ function render() {
             : 'green';
 
     html +=
+
       '<section class="station">' +
+
       '<h3>' + names[i] + '</h3>' +
 
       '<div class="next">' +
@@ -816,7 +987,9 @@ function render() {
       '</div>' +
 
       list.slice(1).map(x =>
+
         '<div class="bus">' +
+
         x.t +
 
         (
@@ -826,15 +999,20 @@ function render() {
         ) +
 
         busTag(x) +
+
         '</div>'
+
       ).join('') +
 
       '</section>';
+
   }
 
   $('stations').innerHTML = html;
 
   // FULL TIMETABLE
+  // Always display all three stations.
+  // Column headings remain sticky below clock.
 
   let key =
     d + type +
@@ -892,37 +1070,70 @@ function render() {
       ).join('') +
 
       '</tbody></table>';
+
   }
 }
+
+// STATION FILTER BUTTONS
+
+document.querySelectorAll('[data-station]')
+  .forEach(b => {
+
+    b.onclick = () => {
+
+      stationFilter = b.dataset.station;
+
+      render();
+
+    };
+
+  });
 
 // DATE SELECTION BUTTONS
 
 $('today').onclick = () => {
+
   choice = 'today';
+
   render();
+
 };
 
 $('tomorrow').onclick = () => {
+
   choice = 'tomorrow';
+
   render();
+
 };
 
 $('date').onchange = e => {
+
   if (e.target.value) {
+
     picked = e.target.value;
+
     choice = 'custom';
+
     render();
+
   }
+
 };
 
 // MANUAL TIMETABLE OVERRIDE
 
 document.querySelectorAll('[data-mode]')
   .forEach(b => {
+
     b.onclick = () => {
+
       mode = b.dataset.mode;
+
       render();
+
     };
+
   });
 
 // LIGHT / DARK MODE
@@ -930,39 +1141,57 @@ document.querySelectorAll('[data-mode]')
 function theme(v) {
 
   if (v === 'auto') {
+
     delete document.documentElement.dataset.theme;
+
   } else {
+
     document.documentElement.dataset.theme = v;
+
   }
 
   try {
+
     localStorage.setItem('pvTheme', v);
+
   } catch (e) {}
+
 }
 
 try {
+
   $('theme').value =
     localStorage.getItem('pvTheme') || 'auto';
+
 } catch (e) {}
 
 theme($('theme').value);
 
-$('theme').onchange = e => theme(e.target.value);
+$('theme').onchange = e =>
+  theme(e.target.value);
 
 // DISPLAY EMBEDDED PUBLIC HOLIDAYS
 
 $('holidays').innerHTML =
+
   Object.entries(holidayDates).map(([y, ds]) =>
+
     '<p><strong>' +
+
     y +
+
     (
       Number(y) >= 2028
         ? ' (provisional)'
         : ' (official)'
     ) +
+
     '</strong><br>' +
+
     ds.split(' ').join(' · ') +
+
     '</p>'
+
   ).join('');
 
 // INITIALISE AND REFRESH EVERY SECOND
@@ -974,7 +1203,9 @@ setInterval(render, 1000);
 document.addEventListener(
   'visibilitychange',
   () => {
+
     if (!document.hidden) render();
+
   }
 );
 
